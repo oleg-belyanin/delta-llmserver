@@ -1,0 +1,90 @@
+# GPU-нода: только vLLM и веса моделей. Устанавливается на каждый сервер с видеокартой.
+# Доступ к API должен быть только у машины gateway (firewall + VLLM_API_KEY).
+# Не запускайте `docker compose down -v` и не удаляйте data/.
+name: llm-gpu-node
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-gpu: &gpu
+  driver: nvidia
+  count: all
+  capabilities: [gpu]
+
+services:
+  vllm-qwen:
+    image: ${VLLM_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    ipc: host
+    ports:
+      - "${VLLM_BIND_IP:-127.0.0.1}:${VLLM_PORT:-8000}:8000"
+    deploy:
+      resources:
+        reservations:
+          devices: [*gpu]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      VLLM_API_KEY: ${VLLM_API_KEY}
+      QWEN_EXTRA_ARGS: ${QWEN_EXTRA_ARGS:-}
+      QWEN_MAX_IMAGES_PER_PROMPT: ${QWEN_MAX_IMAGES_PER_PROMPT:-10}
+    volumes:
+      - ${DATA_DIR:-./data}/models:/models:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        exec vllm serve "/models/${QWEN_MODEL_PATH:-${QWEN_MODEL_REPO}}"
+        --served-model-name qwen3.8
+        --host 0.0.0.0 --port 8000
+        --max-model-len ${QWEN_MAX_MODEL_LEN:-65536}
+        --gpu-memory-utilization ${QWEN_GPU_UTIL:-0.68}
+        --max-num-seqs ${QWEN_MAX_NUM_SEQS:-16}
+        --reasoning-parser qwen3
+        --default-chat-template-kwargs "{\"enable_thinking\": false}"
+        --limit-mm-per-prompt "{\"image\": $${QWEN_MAX_IMAGES_PER_PROMPT}, \"video\": 0}"
+        $${QWEN_EXTRA_ARGS}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 30m
+
+  # Вторая модель на той же ноде. Включается scripts/enable-form13.sh.
+  vllm-form13:
+    profiles: ["form13"]
+    image: ${VLLM_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    ipc: host
+    ports:
+      - "${FORM13_BIND_IP:-127.0.0.1}:${FORM13_PORT:-8001}:8000"
+    deploy:
+      resources:
+        reservations:
+          devices: [*gpu]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      VLLM_API_KEY: ${VLLM_API_KEY}
+    volumes:
+      - ${DATA_DIR:-./data}/models:/models:ro
+      - ${DATA_DIR:-./data}/lora:/lora:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        exec vllm serve "/models/${FORM13_MODEL_PATH:-${FORM13_BASE_REPO:-Qwen/Qwen3-VL-8B-Instruct}}"
+        --served-model-name qwen3-vl-8b
+        --host 0.0.0.0 --port 8000
+        --max-model-len ${FORM13_MAX_MODEL_LEN:-32768}
+        --gpu-memory-utilization ${FORM13_GPU_UTIL:-0.25}
+        --max-num-seqs ${FORM13_MAX_NUM_SEQS:-8}
+        --enable-lora
+        --max-lora-rank ${FORM13_MAX_LORA_RANK:-64}
+        --lora-modules form13=/lora/form13
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 20m

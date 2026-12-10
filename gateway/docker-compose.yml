@@ -1,0 +1,158 @@
+# Шлюз доступа: пользователи и приложения → nginx → DeltaChat / LiteLLM → GPU-ноды.
+# vLLM здесь не запускается. Адреса GPU-нод задаются GPU_NODES / FORM13_NODES в .env.
+# Запуск и обновление — только через install.sh / upgrade.sh. Не запускайте `docker compose down -v`.
+name: llm-gateway
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: llm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: litellm
+    volumes:
+      - ${DATA_DIR:-./data}/pg:/var/lib/postgresql/data
+      - ./config/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llm -d litellm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Общее состояние роутера для рабочих процессов LiteLLM: занятость нод и cooldown.
+  # Порт наружу не публикуется, пользовательские данные здесь не хранятся.
+  redis:
+    image: ${REDIS_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save \"\" --appendonly no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  litellm:
+    image: ${LITELLM_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "2"]
+    environment:
+      DATABASE_URL: postgresql://llm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      VLLM_API_KEY: ${VLLM_API_KEY:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      UI_USERNAME: admin
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD}
+      LITELLM_TELEMETRY: "False"
+      LITELLM_MODE: PRODUCTION
+    volumes:
+      - ${DATA_DIR:-./data}/litellm.yaml:/app/config.yaml:ro
+      - ./config/litellm_callbacks.py:/app/litellm_callbacks.py:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 90s
+
+  open-webui:
+    build:
+      context: ./docker/openwebui
+      args:
+        OPENWEBUI_IMAGE: ${OPENWEBUI_IMAGE}
+    image: ${OPENWEBUI_CUSTOM_IMAGE:-llm-platform/open-webui:pdf}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres: { condition: service_healthy }
+      litellm: { condition: service_healthy }
+    entrypoint: ["/bin/bash", "/owui-entrypoint.sh"]
+    environment:
+      WEBUI_NAME: "DeltaChat"
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      DATABASE_URL: postgresql://llm:${POSTGRES_PASSWORD}@postgres:5432/openwebui
+      OFFLINE_MODE: "true"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${OPENWEBUI_LITELLM_KEY}
+      # LiteLLM получает логин пользователя чата для раздельного учёта расхода.
+      ENABLE_FORWARD_USER_INFO_HEADERS: "true"
+      DEFAULT_MODELS: ""
+      BYPASS_MODEL_ACCESS_CONTROL: "true"
+      DEFAULT_MODEL_PARAMS: '{"function_calling": "legacy"}'
+      TASK_MODEL_EXTERNAL: ""
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_SIGNUP: "false"
+      DEFAULT_USER_ROLE: pending
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}
+      ENABLE_COMMUNITY_SHARING: "false"
+      ENABLE_VERSION_UPDATE_CHECK: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+      RAG_ALLOWED_FILE_EXTENSIONS: ${CHAT_DOC_EXTENSIONS:-pdf,docx,txt,md}
+      BYPASS_EMBEDDING_AND_RETRIEVAL: "true"
+      QWEN_MAX_IMAGES_PER_PROMPT: ${QWEN_MAX_IMAGES_PER_PROMPT:-10}
+      CHAT_IMAGE_EXTENSIONS: ${CHAT_IMAGE_EXTENSIONS:-png,jpg,jpeg}
+      RAG_FILE_MAX_SIZE: ${CHAT_DOC_MAX_MB:-25}
+      RAG_FILE_MAX_COUNT: ${CHAT_DOC_MAX_COUNT:-5}
+      ENABLE_CODE_EXECUTION: "false"
+      ENABLE_CODE_INTERPRETER: "false"
+      ENABLE_WEB_SEARCH: "false"
+      ENABLE_IMAGE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+    volumes:
+      - ${DATA_DIR:-./data}/openwebui:/app/backend/data
+      - ./config/pdf_worker.py:/pdf_worker.py:ro
+      - ./config/owui-entrypoint.sh:/owui-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 120s
+
+  nginx:
+    image: ${NGINX_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - open-webui
+      - litellm
+    ports:
+      - "127.0.0.1:${CHAT_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_API_PORT:-8443}:8443"
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    environment:
+      TLS_ENABLED: ${TLS_ENABLED:-false}
+    entrypoint: ["/bin/sh", "/start-nginx.sh"]
+    volumes:
+      - ./config/start-nginx.sh:/start-nginx.sh:ro
+      - ./certs:/certs:ro
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./branding:/branding:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/nginx-health | grep -q ok"]
+      interval: 10s
+      timeout: 4s
+      retries: 6

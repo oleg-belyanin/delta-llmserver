@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- Временный знак DeltaChat: монограмма DC на blue-600 (виден и на светлой, и на тёмной теме).
+       Замените файлы branding/*.svg|png официальными, когда они будут. -->
+  <rect width="96" height="96" rx="22" fill="#1270DF"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 28 H34 A20 20 0 0 1 34 68 H19 Z"/>
+    <path d="M77 36 A20 20 0 1 0 77 60"/>
+  </g>
+</svg>

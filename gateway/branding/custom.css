@@ -1,0 +1,98 @@
+/* DeltaChat — оформление веб-чата по дизайн-системе DELTA v1.0 (25.09.2026).
+   Подключается через nginx как /static/custom.css; образ Open WebUI не изменяется.
+   Цвета: navy #001E46/#000F23, blue-600 #1270DF (действие), slate (нейтральные). Шрифты: Manrope, JetBrains Mono. */
+
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url('/branding/fonts/manrope-cyrillic-400-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url('/branding/fonts/manrope-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:500;font-display:swap;src:url('/branding/fonts/manrope-cyrillic-500-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:500;font-display:swap;src:url('/branding/fonts/manrope-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url('/branding/fonts/manrope-cyrillic-600-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url('/branding/fonts/manrope-latin-600-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:700;font-display:swap;src:url('/branding/fonts/manrope-cyrillic-700-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:700;font-display:swap;src:url('/branding/fonts/manrope-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url('/branding/fonts/manrope-cyrillic-800-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url('/branding/fonts/manrope-latin-800-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/branding/fonts/jetbrains-mono-cyrillic-400-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/branding/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url('/branding/fonts/jetbrains-mono-cyrillic-500-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url('/branding/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root {
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* DELTA: цвет действия (blue) */
+  --color-blue-400: #4FB5F1;
+  --color-blue-500: #1D9BE9;
+  --color-blue-600: #1270DF;
+  --color-blue-700: #0B5DC0;
+
+  /* Светлая тема: серая шкала приложения → slate/navy DELTA */
+  --color-black: #001E46;
+  --color-gray-50:  #F5F7FA;
+  --color-gray-100: #EFF2F7;
+  --color-gray-200: #DFE4ED;
+  --color-gray-300: #AEBCD2;
+  --color-gray-400: #7F8EA2;
+  --color-gray-500: #596476;
+  --color-gray-600: #596476;
+  --color-gray-700: #0A2B5A;
+  --color-gray-800: #001E46;
+  --color-gray-850: #001E46;
+  --color-gray-900: #001E46;
+  --color-gray-950: #000F23;
+}
+
+/* Тёмная тема: почти чёрные нейтральные поверхности с лёгким холодным оттенком; синий остаётся только в акцентах.
+   (Отступление от «Пульта» DELTA, где фон navy-950: по просьбе заказчика фон темнее и менее синий.) */
+:root.dark, html.dark {
+  --color-black: #05070A;
+  --color-gray-50:  #F5F7FA;
+  --color-gray-100: #EFF2F7;
+  --color-gray-200: #DFE4ED;
+  --color-gray-300: #C9D3E3;
+  --color-gray-400: #AEBCD2;
+  --color-gray-500: #7F8EA2;
+  --color-gray-600: #4A5565;
+  --color-gray-700: #2C3441;
+  --color-gray-800: #1F252F;
+  --color-gray-850: #161B23;
+  --color-gray-900: #0E1116;
+  --color-gray-950: #08090D;
+}
+
+html, body, button, input, textarea, select { font-family: var(--font-sans); }
+code, pre, kbd, samp, .font-mono { font-family: var(--font-mono); }
+body { font-feature-settings: 'tnum' 1; }
+
+/* Основное действие: сплошная заливка blue-600, форма-пилюля (§9.1), белый текст 4.8:1 */
+button[type='submit']:not(#send-message-button):not([aria-label]) {
+  background: #1270DF !important;
+  color: #fff !important;
+  border-radius: 100px !important;
+  font-weight: 600;
+  min-height: 44px;
+  transition: background 120ms cubic-bezier(.2,.8,.2,1);
+}
+button[type='submit']:not(#send-message-button):not([aria-label]):hover { background: #0B5DC0 !important; }
+button[type='submit']:not(#send-message-button):not([aria-label]):active { background: #001E46 !important; }
+
+/* Поля ввода: граница slate-300, фокус blue-600 с кольцом (§9.2) */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #1270DF; outline-offset: 2px;
+}
+::selection { background: rgba(18, 112, 223, .25); }
+
+/* Подсказки в полях: slate-400 (допустимо для placeholder, §3.1) */
+::placeholder { color: #7F8EA2 !important; opacity: 1; }
+
+/* Заголовки спокойнее и плотнее */
+h1, h2, h3 { letter-spacing: -0.01em; }
+
+/* Скроллбары в тон */
+* { scrollbar-color: #AEBCD2 transparent; }
+:root.dark * { scrollbar-color: #2C3441 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}

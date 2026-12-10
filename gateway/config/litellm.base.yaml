@@ -1,0 +1,39 @@
+# Постоянная часть настроек LiteLLM. scripts/render-litellm-config.sh добавляет
+# по два deployment (qwen3.8 и qwen3.8-thinking) для каждого адреса из GPU_NODES.
+litellm_settings:
+  drop_params: true
+  request_timeout: 900
+  # Повторы выполняет Router на других deployment'ах той же модели.
+  num_retries: 0
+  # Тексты запросов и ответов в журнал не пишем (152-ФЗ): только кто, когда, модель, токены.
+  turn_off_message_logging: true
+  callbacks: litellm_callbacks.proxy_handler_instance
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_prompts_in_spend_logs: false
+  user_header_name: X-OpenWebUI-User-Email
+  # Не ждём пользовательского сбоя: раз в 30 секунд проверяем ноды и убираем
+  # недоступные из ротации. После восстановления нода возвращается автоматически.
+  background_health_checks: true
+  health_check_interval: 30
+  health_check_staleness_threshold: 60
+  enable_health_check_routing: true
+  health_check_ignore_transient_errors: true
+
+router_settings:
+  # Нода с наименьшим числом выполняемых запросов. Состояние общее для workers через Redis.
+  routing_strategy: least-busy
+  # Повторы на других нодах при сетевой ошибке/сбое выбранной ноды. Первая же
+  # ошибка отправляет ноду в cooldown (allowed_fails: 1). Повторов три, потому
+  # что первый может уйти на ту же упавшую ноду до записи cooldown: least-busy
+  # считает её самой свободной. Третья попытка идёт уже на живую ноду.
+  num_retries: 3
+  allowed_fails: 1
+  cooldown_time: 60
+  redis_host: redis
+  redis_port: 6379
+  redis_password: os.environ/REDIS_PASSWORD
+
+model_list: []

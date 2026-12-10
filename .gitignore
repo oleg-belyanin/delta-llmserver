@@ -1,0 +1,11 @@
+# секреты и данные сервера не попадают в репозиторий
+.env
+data/
+certs/
+*.log
+__pycache__/
+.DS_Store
+dist/
+
+# кэш языковых серверов Serena (конфиг .serena/project.yml остаётся в репозитории)
+.serena/cache/
