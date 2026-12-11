@@ -9,12 +9,15 @@
 | Внешний Git | `git@github.com:oleg-belyanin/delta-llmserver.git` |
 | Внешние образы | `ghcr.io/oleg-belyanin/delta-llmserver-<компонент>:<VERSION>` |
 | Машина импорта и шлюз | `10.77.95.88`, Debian 13 AMD64 |
+| DNS шлюза | `llmgate.delta.local` (A-запись создана) |
 | Внутренний Git | `https://glab.delta.local/ai_projects/llmserver` |
 | Harbor | `reg.delta.local/ai/<компонент>:<VERSION>` |
 | Artifact Keeper | `repo.delta.local`, Generic-репозиторий `llmserver` |
 | Каталог установки | `/opt/llm-platform` |
 
 Внешний GitHub-репозиторий на момент настройки является публичным. Не помещайте в него внутренние сертификаты, `.env`, данные, токены и другие секреты. Если содержимое не должно быть публичным, сначала измените видимость репозитория и используйте `GITHUB_AUTH=1` при внутреннем скачивании Release.
+
+Для шлюза используется только `llmgate.delta.local`. Псевдоним `chat.delta.local` уже занят и в схему не входит. Доступ к GitHub подтверждён администраторами, файлы серверного сертификата доставлены в `/home/llm/`; SAN и GHCR login проверяются перед импортом.
 
 ## 2. Внешняя подготовительная машина
 

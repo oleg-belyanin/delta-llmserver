@@ -18,7 +18,7 @@
 PostgreSQL и Redis работают на gateway; веса моделей хранятся на каждой GPU-ноде.
 ```
 
-Пошаговая установка: [INSTALL.md](INSTALL.md).
+Основная карта системы: [архитектура DeltaChat и LLM Server](docs/ARCHITECTURE.md). Пошаговая установка: [INSTALL.md](INSTALL.md).
 
 ## 1. Компоненты
 
@@ -82,7 +82,7 @@ VLLM_API_KEY=sk-одинаковый-ключ-на-всех-нодах
 
 ## 4. Установка и добавление нод
 
-Шлюз устанавливается первым и не требует адресов или ключей GPU. Внешняя сборка и внутренний импорт описаны в [TRANSFER.md](docs/TRANSFER.md), установка оператором — в [INSTALL-OFFLINE.md](docs/INSTALL-OFFLINE.md).
+Шлюз устанавливается первым и не требует адресов или ключей GPU. Основное зарегистрированное DNS-имя — `llmgate.delta.local`; первоначально можно использовать IP `10.77.95.88`, а занятый `chat.delta.local` не применяется. Внешняя сборка и внутренний импорт описаны в [TRANSFER.md](docs/TRANSFER.md), установка оператором — в [INSTALL-OFFLINE.md](docs/INSTALL-OFFLINE.md).
 
 ```bash
 VERSION=<тег-выпуска>

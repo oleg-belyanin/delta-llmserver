@@ -2,13 +2,17 @@
 
 import re
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs" / "implementation-plan.md"
 PROCESS = ROOT / "docs" / "plan-process.md"
 TESTING = ROOT / "docs" / "plan-testing.md"
+ARCHITECTURE = ROOT / "docs" / "ARCHITECTURE.md"
 AGENTS = ROOT / "AGENTS.md"
+README = ROOT / "README.md"
+INSTALL = ROOT / "INSTALL.md"
 EVIDENCE_README = ROOT / "docs" / "evidence" / "README.md"
 
 STATUSES = {"план", "в работе", "выполнено"}
@@ -20,6 +24,16 @@ CARD_RE = re.compile(
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 CARD_NUM_RE = re.compile(r"\d+\.\d{3}")
+TIMESTAMP = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}"
+START_RE = re.compile(rf"Взято в работу: (—|{TIMESTAMP})(?: \(оценочно\))?;")
+FINISH_RE = re.compile(rf"Завершено: (—|{TIMESTAMP})(?: \(оценочно\))?;")
+DURATION_RE = re.compile(r"Время работы: (\d+h(?:\d+m)?|\d+m)(?: \(оценочно\))?\.")
+
+
+def duration_minutes(value):
+    hours = re.search(r"(\d+)h", value)
+    minutes = re.search(r"(\d+)m", value)
+    return (int(hours.group(1)) * 60 if hours else 0) + (int(minutes.group(1)) if minutes else 0)
 
 
 def slugify(text):
@@ -162,6 +176,37 @@ class TestPlanCards(unittest.TestCase):
             for ref in CARD_NUM_RE.findall(internal):
                 self.assertIn(ref, numbers, f"{card['number']}: внутренний блокер {ref}")
                 self.assertNotEqual(ref, card["number"], f"{card['number']}: ссылка на себя")
+    def test_timing_fields(self):
+        for card in self.cards:
+            body = card["body"]
+            starts = START_RE.findall(body)
+            finishes = FINISH_RE.findall(body)
+            durations = DURATION_RE.findall(body)
+            self.assertEqual(len(starts), 1, f"{card['number']}: одно поле старта")
+            self.assertEqual(len(finishes), 1, f"{card['number']}: одно поле завершения")
+            self.assertEqual(len(durations), 1, f"{card['number']}: одна Jira-длительность")
+            started, finished = starts[0], finishes[0]
+            minutes = duration_minutes(durations[0])
+            status = card["status"]
+            if status == "выполнено":
+                self.assertNotEqual(started, "—", card["number"])
+                self.assertNotEqual(finished, "—", card["number"])
+                self.assertGreater(minutes, 0, card["number"])
+                self.assertGreaterEqual(
+                    datetime.fromisoformat(finished), datetime.fromisoformat(started), card["number"]
+                )
+            elif status == "в работе":
+                self.assertNotEqual(started, "—", card["number"])
+                self.assertEqual(finished, "—", card["number"])
+            elif started == "—":
+                self.assertEqual(finished, "—", card["number"])
+                self.assertEqual(minutes, 0, card["number"])
+            else:
+                self.assertEqual(finished, "—", card["number"])
+
+    def test_jira_duration(self):
+        for value, expected in (("0m", 0), ("45m", 45), ("2h", 120), ("1h30m", 90)):
+            self.assertEqual(duration_minutes(value), expected)
 
 
 class TestProcessLinks(unittest.TestCase):
@@ -175,8 +220,17 @@ class TestProcessLinks(unittest.TestCase):
                 self.assertIn(PROCESS.resolve(), resolved, f"{path.name} → plan-process.md")
                 self.assertIn(TESTING.resolve(), resolved, f"{path.name} → plan-testing.md")
 
+    def test_main_documents_reference_architecture(self):
+        for path in (PLAN, AGENTS, README, INSTALL):
+            with self.subTest(path=path.name):
+                resolved = {
+                    (path.parent / target.split("#", 1)[0]).resolve()
+                    for target in link_targets(path)
+                }
+                self.assertIn(ARCHITECTURE.resolve(), resolved, f"{path.name} → ARCHITECTURE.md")
+
     def test_relative_links_resolve(self):
-        for path in (PLAN, PROCESS, TESTING, AGENTS, EVIDENCE_README):
+        for path in (PLAN, PROCESS, TESTING, ARCHITECTURE, AGENTS, README, INSTALL, EVIDENCE_README):
             for target in link_targets(path):
                 file_part, _, anchor = target.partition("#")
                 if not file_part:

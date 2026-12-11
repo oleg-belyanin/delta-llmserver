@@ -4,12 +4,12 @@
 
 ## 1. Подготовить TLS
 
-Первоначальный адрес шлюза — `https://10.77.95.88`. Нужны PEM-файлы:
+Первоначальный адрес шлюза — `https://10.77.95.88`; зарегистрированное основное DNS-имя — `llmgate.delta.local`. Занятый `chat.delta.local` не используется. Нужны PEM-файлы:
 
 - `fullchain.pem` — сертификат сервера и промежуточная цепочка;
 - `privkey.pem` — отдельный закрытый ключ без парольной фразы.
 
-SAN сертификата должен содержать `iPAddress:10.77.95.88`. Если будущее DNS-имя уже известно, включите и его. Корневой `delta-AUS-CA` должен быть установлен в системном хранилище; это отдельный сертификат доверия, а не серверный сертификат шлюза.
+SAN сертификата должен содержать `iPAddress:10.77.95.88` и `DNS:llmgate.delta.local`. Администраторы передали файлы в `/home/llm/`; перед копированием проверьте их фактические имена, соответствие ключа и SAN. Корневой `delta-AUS-CA` должен быть установлен в системном хранилище; это отдельный сертификат доверия, а не серверный сертификат шлюза.
 
 ## 2. Скачать и проверить выпуск
 
@@ -40,6 +40,16 @@ $HOME/llmserver-release-<VERSION>/unpacked
 cd "$HOME/llmserver-release-$VERSION/unpacked"
 mkdir -p gateway/certs
 ```
+
+Если выданные файлы имеют согласованные имена, скопируйте их из `/home/llm/`:
+
+```bash
+cp /home/llm/fullchain.pem gateway/certs/fullchain.pem
+cp /home/llm/privkey.pem gateway/certs/privkey.pem
+chmod 600 gateway/certs/privkey.pem
+```
+
+Если имена отличаются, используйте фактические файлы сервера, а не корневой `ca.crt`.
 
 Скопируйте полученные файлы в:
 
@@ -99,14 +109,14 @@ bash scripts/smoke-test.sh
 
 ## 6. Переход с IP на DNS
 
-Если исходный сертификат уже содержит DNS SAN, измените `PUBLIC_HOST` в `/opt/llm-platform/gateway/.env` и выполните:
+Если исходный сертификат уже содержит `DNS:llmgate.delta.local`, измените `PUBLIC_HOST` в `/opt/llm-platform/gateway/.env` на `llmgate.delta.local` и выполните:
 
 ```bash
 cd /opt/llm-platform/gateway
 docker compose up -d --force-recreate nginx
 ```
 
-Если DNS в сертификате отсутствует, сначала установите новый `fullchain.pem` и `privkey.pem`. Для сохранения доступа по старым ссылкам в переходный период включите в новый сертификат и IP, и DNS SAN.
+Если DNS `llmgate.delta.local` в сертификате отсутствует, сначала установите новый `fullchain.pem` и `privkey.pem`. Для сохранения доступа по старым ссылкам в переходный период включите в новый сертификат и `iPAddress:10.77.95.88`, и `DNS:llmgate.delta.local`.
 
 ## 7. Повторное обновление
 

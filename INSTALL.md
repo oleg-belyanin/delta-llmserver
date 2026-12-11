@@ -16,10 +16,11 @@ GitLab                              Harbor                  Artifact Keeper
 glab.delta.local/ai_projects/llmserver  reg.delta.local/ai   repo.delta.local/llmserver
 ```
 
-На целевом шлюзе не требуются внешние Docker Hub, GHCR, PyPI или APT. Debian 13 скачивает проверенный архив из Artifact Keeper, образы — из Harbor.
+На целевом шлюзе не требуются внешние Docker Hub, GHCR, PyPI или APT. Debian 13 скачивает проверенный архив из Artifact Keeper, образы — из Harbor. Основное DNS-имя шлюза — `llmgate.delta.local`; занятый `chat.delta.local` не используется.
 
 ## Документы
 
+- [Архитектура](docs/ARCHITECTURE.md) — основная карта сервиса, GPU-нод, инфраструктуры и процессов.
 - [Повторяемый перенос выпуска](docs/TRANSFER.md) — внешняя публикация и внутренний импорт.
 - [Установка оператором](docs/INSTALL-OFFLINE.md) — скачивание выпуска, TLS, установка и обновление.
 - [Общее описание](README.md) — компоненты, эксплуатация, пользователи и ключи.
