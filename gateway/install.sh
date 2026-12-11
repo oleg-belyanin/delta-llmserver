@@ -81,7 +81,7 @@ cat <<MSG
 == Шлюз готов. GPU-нод в GPU_NODES: $(python3 -c 'import sys; print(len([x for x in sys.argv[1].split(",") if x.strip()]))' "$(env_get GPU_NODES)")
    DeltaChat: $(public_url chat)
    Администратор: $(env_get WEBUI_ADMIN_EMAIL) (пароль WEBUI_ADMIN_PASSWORD в .env)
-   Админка ключей: $(api_base)/ui (admin / LITELLM_UI_PASSWORD)
+   Админка ключей: $(public_url ui)/ui (admin / LITELLM_UI_PASSWORD)
    API для приложений: $(public_url api)/v1
    Личный ключ: bash scripts/key-create.sh имя@компания.ru
    Пользователь чата: bash scripts/user-create.sh ivanov --name "Иван Петров"

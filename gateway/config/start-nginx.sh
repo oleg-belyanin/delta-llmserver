@@ -14,5 +14,9 @@ write_listener() {
 }
 write_listener 443 > /tmp/chat-tls.conf
 write_listener 8443 > /tmp/api-tls.conf
+case "$TLS_ENABLED" in
+    true) echo "listen 9443 ssl;" > /tmp/litellm-ui-listen.conf ;;
+    false) : > /tmp/litellm-ui-listen.conf ;;
+esac
 nginx -t
 exec nginx -g 'daemon off;'

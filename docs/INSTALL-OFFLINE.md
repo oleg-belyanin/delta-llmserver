@@ -1,6 +1,6 @@
-# Установка выпуска из внутренних Harbor и Artifact Keeper
+# Установка выпуска на gateway
 
-Инструкция выполняется на Debian 13 AMD64 после того, как выпуск импортирован по [TRANSFER.md](TRANSFER.md). Внешний интернет на этом этапе не используется.
+Инструкция выполняется на Debian 13 AMD64. Целевой повторяемый маршрут после настройки GitLab CI использует внутренние Harbor и Artifact Keeper по [TRANSFER.md](TRANSFER.md). Для первичного запуска 3.003 по решению владельца допускается уже скачанный и проверенный GitHub Release на целевом сервере; во время самой установки внешний интернет не используется.
 
 ## 1. Подготовить TLS
 
@@ -11,9 +11,36 @@
 
 SAN сертификата должен содержать `iPAddress:10.77.95.88` и `DNS:llmgate.delta.local`. Администраторы передали файлы в `/home/llm/`; перед копированием проверьте их фактические имена, соответствие ключа и SAN. Корневой `delta-AUS-CA` должен быть установлен в системном хранилище; это отдельный сертификат доверия, а не серверный сертификат шлюза.
 
-## 2. Скачать и проверить выпуск
+## 2. Получить и проверить выпуск
 
-Из каталога внутреннего Git-клона:
+### 2.1. Первичный запуск из уже скачанного Release
+
+Для карточки 3.003 используйте каталог, полученный внутренним импортёром из GitHub до загрузки в Artifact Keeper. Повторно проверьте все записи `SHA256SUMS`, распакуйте архив и сверите версию манифеста:
+
+```bash
+cd /home/llm/llmserver-transfer
+VERSION=v2026.12.10.1
+python3 transfer/artifact_transfer.py verify --directory "dist/$VERSION-import"
+
+WORK="$HOME/llmserver-release-$VERSION"
+mkdir -p "$WORK/unpacked"
+tar -xzf "dist/$VERSION-import/llmserver-offline-$VERSION.tar.gz" -C "$WORK/unpacked"
+python3 - "$WORK/unpacked/MANIFEST.json" "$VERSION" <<'PY'
+import json
+import sys
+
+manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+if manifest.get("version") != sys.argv[2]:
+    raise SystemExit("ОШИБКА: версия MANIFEST.json не совпадает с запрошенной")
+print("MANIFEST version: OK")
+PY
+```
+
+Далее перейдите к установке сертификата в разделе 3. Внешняя сеть на этом этапе не нужна.
+
+### 2.2. Целевой маршрут из Artifact Keeper
+
+После настройки внутреннего CI выполните из каталога внутреннего Git-клона:
 
 ```bash
 VERSION=v2026.12.10.1
@@ -41,15 +68,16 @@ cd "$HOME/llmserver-release-$VERSION/unpacked"
 mkdir -p gateway/certs
 ```
 
-Если выданные файлы имеют согласованные имена, скопируйте их из `/home/llm/`:
+Задайте фактические пути к серверному сертификату и ключу, затем установите их с владельцем текущего пользователя. Команда подходит и для root-owned исходных файлов:
 
 ```bash
-cp /home/llm/fullchain.pem gateway/certs/fullchain.pem
-cp /home/llm/privkey.pem gateway/certs/privkey.pem
-chmod 600 gateway/certs/privkey.pem
+CERT_SOURCE=/home/llm/fullchain.pem
+KEY_SOURCE=/home/llm/privkey.pem
+sudo install -m 600 -o "$(id -un)" -g "$(id -gn)" "$CERT_SOURCE" gateway/certs/fullchain.pem
+sudo install -m 600 -o "$(id -un)" -g "$(id -gn)" "$KEY_SOURCE" gateway/certs/privkey.pem
 ```
 
-Если имена отличаются, используйте фактические файлы сервера, а не корневой `ca.crt`.
+Для текущего первичного запуска фактические значения: `CERT_SOURCE=/home/llm/llmgate.pem` и `KEY_SOURCE=/home/llm/keyllm.pem`. Если выданы согласованные `fullchain.pem` и `privkey.pem`, используйте их. Корневой `ca.crt` и непроверенный `callm.pem` как серверный сертификат не применяются.
 
 Скопируйте полученные файлы в:
 
@@ -101,7 +129,7 @@ bash scripts/smoke-test.sh
 
 - чат: `https://10.77.95.88/`;
 - API: `https://10.77.95.88:8443/v1`;
-- администрирование LiteLLM: SSH-туннель на `127.0.0.1:8080`.
+- администрирование LiteLLM до 3.011: SSH-туннель на `127.0.0.1:8080`; после 3.011: `https://10.77.95.88:9443/ui` либо `https://llmgate.delta.local:9443/ui`, логин `admin`, отдельный пароль `LITELLM_UI_PASSWORD`.
 
 Пароль администратора чата находится в защищённом `/opt/llm-platform/gateway/.env`. Не выводите этот файл в общий терминал или переписку.
 

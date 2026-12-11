@@ -16,7 +16,7 @@ GitLab                              Harbor                  Artifact Keeper
 glab.delta.local/ai_projects/llmserver  reg.delta.local/ai   repo.delta.local/llmserver
 ```
 
-На целевом шлюзе не требуются внешние Docker Hub, GHCR, PyPI или APT. Debian 13 скачивает проверенный архив из Artifact Keeper, образы — из Harbor. Основное DNS-имя шлюза — `llmgate.delta.local`; занятый `chat.delta.local` не используется.
+На целевом шлюзе не требуются внешние Docker Hub, GHCR, PyPI или APT. В целевом маршруте Debian 13 скачивает проверенный архив из Artifact Keeper, образы — из Harbor. Для первичного запуска 3.003 допускается локальная распаковка уже скачанного и проверенного GitHub Release по [INSTALL-OFFLINE.md](docs/INSTALL-OFFLINE.md#21-первичный-запуск-из-уже-скачанного-release); GitLab CI и Artifact Keeper настраиваются после пользовательской приёмки. Основное DNS-имя шлюза — `llmgate.delta.local`; занятый `chat.delta.local` не используется.
 
 ## Документы
 
@@ -38,7 +38,7 @@ git push origin "$VERSION"
 VERSION="$VERSION" bash transfer/publish-external.sh
 ```
 
-Внутри, на `10.77.95.88`:
+Внутри, на `10.77.95.88`, в целевом CI-маршруте после его настройки:
 
 ```bash
 VERSION=v2026.12.10.1

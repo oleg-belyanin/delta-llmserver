@@ -98,6 +98,7 @@ chat_token() {
 public_url() {
     local port_name=CHAT_PORT tls_port=HTTPS_PORT default=443
     if [ "$1" = api ]; then port_name=API_PORT; tls_port=HTTPS_API_PORT; default=8443; fi
+    if [ "$1" = ui ]; then port_name=API_PORT; tls_port=HTTPS_UI_PORT; default=9443; fi
     if [ "$(env_get TLS_ENABLED)" = true ]; then
         local port
         port="$(env_get "$tls_port")"

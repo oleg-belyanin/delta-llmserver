@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import ssl
 import subprocess
 import tempfile
 import time
@@ -31,7 +32,9 @@ class GatewayZeroStackTest(unittest.TestCase):
         cls.master = "sk-synthetic-master-" + os.urandom(8).hex()
         cls.service = "sk-synthetic-service-" + os.urandom(8).hex()
         cls.admin = "synthetic-admin-" + os.urandom(4).hex()
+        cls.ui_password = "synthetic-ui-" + os.urandom(8).hex()
         cls.secret = os.urandom(24).hex()
+        cls.tls_context = ssl._create_unverified_context()
         cls.containers = [cls.nginx, cls.owui, cls.litellm, cls.redis, cls.pg]
         cls.addClassCleanup(cls._cleanup)
         cls.gateway = cls.work / "gateway"
@@ -67,7 +70,7 @@ class GatewayZeroStackTest(unittest.TestCase):
         cls._run("docker", "run", "-d", "--name", cls.pg, "--network", cls.net,
                  "-e", "POSTGRES_USER=llm", "-e", "POSTGRES_PASSWORD=synthetic-pg", "-e", "POSTGRES_DB=litellm",
                  "postgres:16-alpine")
-        cls._wait_container(cls.pg, ["pg_isready", "-U", "llm", "-d", "litellm"])
+        cls._wait_container(cls.pg, ["psql", "-U", "llm", "-d", "litellm", "-c", "SELECT 1"])
         cls._run("docker", "exec", cls.pg, "psql", "-U", "llm", "-d", "litellm", "-c", "CREATE DATABASE openwebui")
 
         cls._run("docker", "run", "-d", "--name", cls.redis, "--network", cls.net,
@@ -83,6 +86,8 @@ class GatewayZeroStackTest(unittest.TestCase):
                  "-e", "REDIS_PASSWORD=synthetic-redis",
                  "-e", "LITELLM_TELEMETRY=False",
                  "-e", "LITELLM_MODE=PRODUCTION",
+                 "-e", "UI_USERNAME=admin",
+                 "-e", "UI_PASSWORD=" + cls.ui_password,
                  "-p", "127.0.0.1::4000",
                  "-v", f"{ROOT / 'gateway/config/litellm.base.yaml'}:/app/config.yaml:ro",
                  "-v", f"{ROOT / 'gateway/config/litellm_callbacks.py'}:/app/litellm_callbacks.py:ro",
@@ -119,19 +124,27 @@ class GatewayZeroStackTest(unittest.TestCase):
         cls.chat_port = cls._host_port(cls.owui, "8080")
         cls._wait_url(f"http://127.0.0.1:{cls.chat_port}/health")
 
-        (cls.work / "empty-certs").mkdir(exist_ok=True)
+        certs = cls.work / "certs"
+        certs.mkdir()
+        cls._run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                 "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
+                 "-keyout", str(certs / "privkey.pem"), "-out", str(certs / "fullchain.pem"))
         cls._run("docker", "run", "-d", "--name", cls.nginx, "--network", cls.net,
                  "--entrypoint", "/start-nginx.sh",
-                 "-e", "TLS_ENABLED=false",
+                 "-e", "TLS_ENABLED=true",
                  "-p", "127.0.0.1::80",
                  "-p", "127.0.0.1::8080",
+                 "-p", "127.0.0.1::8443",
+                 "-p", "127.0.0.1::9443",
                  "-v", f"{ROOT / 'gateway/config/start-nginx.sh'}:/start-nginx.sh:ro",
                  "-v", f"{ROOT / 'gateway/config/nginx.conf'}:/etc/nginx/nginx.conf:ro",
                  "-v", f"{ROOT / 'gateway/branding'}:/branding:ro",
-                 "-v", f"{cls.work / 'empty-certs'}:/certs:ro",
+                 "-v", f"{certs}:/certs:ro",
                  "nginx:1.30-alpine")
         cls.nginx_chat_port = cls._host_port(cls.nginx, "80")
         cls.nginx_api_port = cls._host_port(cls.nginx, "8080")
+        cls.nginx_public_api_port = cls._host_port(cls.nginx, "8443")
+        cls.nginx_ui_port = cls._host_port(cls.nginx, "9443")
         cls._wait_url(f"http://127.0.0.1:{cls.nginx_api_port}/nginx-health")
 
     @classmethod
@@ -159,20 +172,25 @@ class GatewayZeroStackTest(unittest.TestCase):
         raise RuntimeError(f"URL did not become ready: {url}")
 
     @classmethod
-    def _request(cls, method, port, path, body=None, key=None):
+    def _request(cls, method, port, path, body=None, key=None, scheme="http"):
         data = body.encode() if isinstance(body, str) else body
         headers = {}
         if key:
             headers["Authorization"] = "Bearer " + key
         if data is not None:
             headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
+        request = urllib.request.Request(f"{scheme}://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
+        context = cls.tls_context if scheme == "https" else None
         try:
-            response = urllib.request.urlopen(request, timeout=30)
+            response = urllib.request.urlopen(request, timeout=30, context=context)
         except urllib.error.HTTPError as error:
             response = error
         text = response.read().decode()
-        return response.status, dict(response.headers), json.loads(text) if text else {}
+        try:
+            payload = json.loads(text) if text else {}
+        except json.JSONDecodeError:
+            payload = {"raw": text}
+        return response.status, dict(response.headers), payload
 
     @classmethod
     def _configure_chat(cls):
@@ -240,6 +258,36 @@ class GatewayZeroStackTest(unittest.TestCase):
         self.assertEqual(status, 200)
         ru = (admin_cfg.get("I18N") or {}).get("ru-RU") or {}
         self.assertEqual(ru.get("No models found"), "Модели пока не подключены")
+
+    def test_litellm_ui_listener_and_public_api_separation(self):
+        with urllib.request.urlopen(f"https://127.0.0.1:{self.nginx_ui_port}/ui/", timeout=30,
+                                    context=self.tls_context) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn("text/html", response.headers.get("Content-Type", ""))
+
+        personal = json.dumps({"key_alias": "ui-listener-user", "user_id": "ui-listener-user", "duration": "1d"})
+        status, _, body = self._request("POST", self.nginx_ui_port, "/key/generate", personal, self.master, scheme="https")
+        self.assertEqual(status, 200)
+        personal_key = body["key"]
+        revoke = json.dumps({"keys": [personal_key]})
+        status, _, _ = self._request("POST", self.nginx_ui_port, "/key/delete", revoke, self.master, scheme="https")
+        self.assertEqual(status, 200)
+
+        status, _, _ = self._request("POST", self.nginx_ui_port, "/key/generate", personal,
+                                     "sk-synthetic-invalid", scheme="https")
+        self.assertEqual(status, 401)
+        status, _, _ = self._request("POST", self.nginx_public_api_port, "/key/generate", personal,
+                                     self.master, scheme="https")
+        self.assertEqual(status, 404)
+
+        status, _, body = self._request("GET", self.nginx_public_api_port, "/v1/models",
+                                        key=self.service, scheme="https")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["data"], [])
+        generation = json.dumps({"model": "qwen3.8", "messages": [{"role": "user", "content": "synthetic"}]})
+        status, _, _ = self._request("POST", self.nginx_ui_port, "/v1/chat/completions", generation,
+                                     self.service, scheme="https")
+        self.assertEqual(status, 404)
 
     def test_smoke_test_passes_without_models(self):
         env = {**os.environ, "PATH": os.environ["PATH"]}
