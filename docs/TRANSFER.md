@@ -17,7 +17,7 @@
 
 Внешний GitHub-репозиторий на момент настройки является публичным. Не помещайте в него внутренние сертификаты, `.env`, данные, токены и другие секреты. Если содержимое не должно быть публичным, сначала измените видимость репозитория и используйте `GITHUB_AUTH=1` при внутреннем скачивании Release.
 
-Для шлюза используется только `llmgate.delta.local`. Псевдоним `chat.delta.local` уже занят и в схему не входит. Доступ к GitHub подтверждён администраторами, файлы серверного сертификата доставлены в `/home/llm/`; SAN и GHCR login проверяются перед импортом.
+Для шлюза используется только `llmgate.delta.local`. Псевдоним `chat.delta.local` уже занят и в схему не входит. Доступ к GitHub подтверждён администраторами, файлы серверного сертификата доставлены в `/home/llm/`; DNS, SAN, соответствие ключа и GHCR login проверяются перед импортом. Доверенная цепочка сертификата не блокирует импорт, установку и проверки жизненного цикла, но должна быть подтверждена перед переходом на DNS и пользовательской приёмкой.
 
 ## 2. Внешняя подготовительная машина
 
@@ -102,7 +102,73 @@ VERSION="$VERSION" PREPARE_ONLY=1 bash transfer/publish-external.sh
 
 Такой манифест имеет `prepared_only=true` и намеренно не принимается внутренним установщиком.
 
-## 4. Первичная передача исходников в GitLab
+## 4. Техническая проверка перед импортом
+
+Проверка карточек 3.006 и 3.007 выполняется на `10.77.95.88` под пользователем `llm`. Она не запускает импорт или установку. Перед 3.002 обязательны DNS, соответствие ключа, SAN и GHCR login; проверка системной цепочки доверия по карточке 3.007 может быть отложена, но обязательна перед 3.005. Если доставленные PEM-файлы имеют другие имена, измените только значения `CERT` и `KEY`; корневой `ca.crt` использовать как серверный сертификат нельзя.
+
+Проверьте, что DNS с целевого сервера возвращает только адрес шлюза:
+
+```bash
+python3 - <<'PY'
+import socket
+
+expected = "10.77.95.88"
+addresses = sorted({
+    item[4][0]
+    for item in socket.getaddrinfo("llmgate.delta.local", 443, socket.AF_INET, socket.SOCK_STREAM)
+})
+print("DNS A:", ", ".join(addresses))
+if addresses != [expected]:
+    raise SystemExit(f"ОШИБКА: ожидался только {expected}")
+print("DNS: OK")
+PY
+```
+
+Задайте фактические пути и проверьте наличие файлов, срок действия, цепочку доверия, соответствие ключа и оба SAN. Команды выводят только результат проверок, но не содержимое сертификата или закрытого ключа:
+
+```bash
+CERT=/home/llm/fullchain.pem
+KEY=/home/llm/privkey.pem
+ls -l -- "$CERT" "$KEY"
+sudo -v
+(
+    set -euo pipefail
+    sudo test -s "$CERT"
+    sudo test -s "$KEY"
+    sudo openssl x509 -in "$CERT" -noout -checkend 0
+    sudo openssl pkey -in "$KEY" -noout -check >/dev/null
+    cert_public="$(sudo openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -outform DER 2>/dev/null | openssl sha256)"
+    key_public="$(sudo openssl pkey -in "$KEY" -pubout -outform DER 2>/dev/null | openssl sha256)"
+    test "$cert_public" = "$key_public"
+    echo "TLS key match: OK"
+    sudo openssl x509 -in "$CERT" -noout -checkhost llmgate.delta.local
+    sudo openssl x509 -in "$CERT" -noout -checkip 10.77.95.88
+    sudo openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt -untrusted "$CERT" "$CERT"
+    echo "TLS preflight: OK"
+)
+echo "TLS exit=$?"
+```
+
+Войдите в GHCR с учётной записью GitHub и временным PAT, имеющим только `read:packages`. Docker запросит пароль скрытым вводом; в качестве пароля вставьте PAT, не передавая его аргументом команды:
+
+```bash
+docker login ghcr.io
+echo "GHCR login exit=$?"
+```
+
+Ожидаемые результаты: `DNS: OK`, `TLS key match: OK`, совпадение hostname и IP, `TLS preflight: OK`, `TLS exit=0`, `Login Succeeded` и `GHCR login exit=0`. Для evidence дополнительно зафиксируйте среду без секретов:
+
+```bash
+date --iso-8601=seconds
+. /etc/os-release
+printf 'OS: %s; arch: %s\n' "$PRETTY_NAME" "$(uname -m)"
+docker --version
+openssl version
+```
+
+Передайте исполнителю карточки перечисленные результаты и exit status. PAT, закрытый ключ и содержимое PEM-файлов не передавайте. Не выполняйте `docker logout ghcr.io` перед следующей карточкой, если импорт будет использовать текущую сессию с `SKIP_LOGIN=1`; штатный сценарий импорта также может выполнить вход повторно.
+
+## 5. Первичная передача исходников в GitLab
 
 Выполняется на `10.77.95.88`. Git и Python уже установлены. Для Docker-команд пользователь должен получить членство в группе заранее:
 
@@ -124,7 +190,7 @@ git push origin --tags
 
 GitLab запросит свои учётные данные. Первоначальный внутренний проект должен быть пустым; force-push и `push --mirror` не требуются.
 
-## 5. Импорт образов и артефактов
+## 6. Импорт образов и артефактов
 
 На `10.77.95.88`, из каталога исходников:
 
@@ -165,7 +231,7 @@ VERSION="$VERSION" GITHUB_AUTH=1 bash transfer/import-internal.sh
 
 После импорта проверьте в Harbor наличие пяти репозиториев и завершение сканирования Trivy. Временный внешний доступ и внешние токены следует отозвать после завершения работ. GHCR logout скрипт выполняет автоматически; Harbor logout выполняется после установки.
 
-## 6. Последующие выпуски
+## 7. Последующие выпуски
 
 На внешней машине повторяются проверки, коммит, новый тег и `publish-external.sh`. На внутренней машине:
 
