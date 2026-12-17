@@ -4,6 +4,10 @@ set -euo pipefail
 source "$(dirname "$0")/images.sh"
 require_version
 require_docker
+python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 10))' || {
+    echo "ОШИБКА: для проверок и публикации нужен Python >= 3.10; не используйте Anaconda Python 3.8" >&2
+    exit 1
+}
 
 if [ "${PREPARE_ONLY:-0}" != "1" ] && [ -z "${GHCR_TOKEN:-}" ]; then
     command -v gh >/dev/null || { echo "ОШИБКА: нужен gh или GHCR_TOKEN" >&2; exit 1; }

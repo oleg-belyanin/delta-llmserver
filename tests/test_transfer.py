@@ -1,7 +1,9 @@
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -24,6 +26,50 @@ class ArtifactTransferTests(unittest.TestCase):
         self.assertNotIn("repo.delta.local", import_script + download_script)
         self.assertIn("github-release", download_script)
         self.assertIn("verify --directory", download_script)
+
+    def test_ghcr_login_uses_environment_and_password_stdin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            calls = root / "calls"
+            docker = root / "docker"
+            docker.write_text("""#!/bin/bash
+printf '%s\n' "$*" >> "$CALLS"
+case "$*" in
+  "login ghcr.io"*) sha256sum >> "$CALLS" ;;
+  "image inspect "*) echo amd64 ;;
+esac
+exit 0
+""", encoding="utf-8")
+            docker.chmod(0o700)
+            env = {
+                **os.environ,
+                "PATH": f"{root}:{os.environ['PATH']}",
+                "CALLS": str(calls),
+                "VERSION": "v-test",
+                "GH_USER": "synthetic-user",
+                "GH_PAT": "synthetic-pat",
+            }
+            result = subprocess.run(
+                ["bash", "transfer/import-internal.sh"], cwd=ROOT, env=env,
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            logged = calls.read_text(encoding="utf-8")
+            self.assertIn("login ghcr.io --username synthetic-user --password-stdin", logged)
+            self.assertNotIn("synthetic-pat", logged)
+            self.assertIn(hashlib.sha256(b"synthetic-pat").hexdigest(), logged)
+            self.assertEqual(logged.count("Harbor"), 0)
+            self.assertEqual(logged.count("push reg.delta.local/ai/"), 5)
+
+            calls.unlink()
+            env.pop("GH_PAT")
+            result = subprocess.run(
+                ["bash", "transfer/import-internal.sh"], cwd=ROOT, env=env,
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("GH_USER и GH_PAT", result.stderr)
+            self.assertNotIn("pull --platform", calls.read_text(encoding="utf-8"))
 
     def test_safe_names_and_remote_paths(self):
         for name in ("", ".", "..", "../secret", "dir/file", "dir\\file"):

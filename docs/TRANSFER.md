@@ -26,6 +26,7 @@
 - Linux AMD64, Docker с Compose v2 и Buildx;
 - рекомендуется не менее 20 ГБ свободного места (жёсткий предварительный минимум скрипта — 10 ГБ, изменяется `MIN_FREE_GB`);
 - Git и GitHub CLI `gh`;
+- Python >= 3.10 для тестов и публикации; Anaconda Python 3.8 не поддерживается;
 - доступ к исходным реестрам и PyPI во время сборки;
 - доступ к GitHub Contents/Releases и GHCR.
 
@@ -58,7 +59,10 @@ export GHCR_TOKEN
 ### 3.1. Проверки и Git
 
 ```bash
-python3 -B -m unittest discover -s tests -v
+# Если активирована Anaconda со старым Python, сначала выйдите из её окружения.
+conda deactivate 2>/dev/null || true
+python3 --version
+python3 -m unittest discover -s tests -v
 bash -n transfer/*.sh gateway/*.sh gateway/scripts/*.sh
 
 git add .
@@ -201,10 +205,17 @@ VERSION=v2026.12.10.1
 VERSION="$VERSION" bash transfer/import-internal.sh
 ```
 
-Скрипт интерактивно запросит:
+Скрипт интерактивно запросит вход в `reg.delta.local` с robot account push/pull. Для GHCR можно либо использовать обычный интерактивный вход, либо заранее задать `GH_USER` и `GH_PAT`. Переменные задаются непосредственно в Bash на Debian; переменные окружения PowerShell по SSH автоматически не переносятся:
 
-- вход в GHCR — внешние учётные данные только для чтения пакетов;
-- вход в `reg.delta.local` — robot account с push/pull.
+```bash
+read -r -p 'GitHub user: ' GH_USER
+read -r -s -p 'GitHub PAT: ' GH_PAT; echo
+export GH_USER GH_PAT
+VERSION="$VERSION" bash transfer/import-internal.sh
+unset GH_USER GH_PAT
+```
+
+PAT передаётся Docker через stdin и не попадает в аргументы процесса. Не задавайте `GH_PAT` непосредственно в команде `export GH_PAT=...`, чтобы не записать его в историю Bash. При заполнении только одной переменной импорт останавливается с понятной ошибкой.
 
 Для каждого компонента выполняется:
 
@@ -251,6 +262,8 @@ VERSION=<новый-тег> bash transfer/import-internal.sh
 
 - `denied` при push в GHCR — проверить `write:packages` и имя пакета.
 - `unauthorized` при pull внутри — проверить `read:packages`, Harbor robot account и срок его действия.
+- `asyncio.to_thread` отсутствует — тесты запущены на Python < 3.9; выйти из Anaconda и использовать системный Python ≥ 3.10. Публикационный скрипт останавливается на такой версии заранее.
+- Временный HTTP 503 в локальном HTTP-тесте — повторить полный прогон на системном Python; при повторении проверить прокси-окружение и журнал локального сервера, не раскрывая credentials.
 - `CERTIFICATE_VERIFY_FAILED` — проверить установку корневого `delta-AUS-CA` и `Verification: OK` через `openssl s_client`.
 - Ошибка SHA-256 — файл удаляется или установка останавливается; не продолжать с непроверенным артефактом.
 - nginx 400 на onboarding-ссылке — проверить, что `PROXY_BASE_URL` начинается с `https://` и соответствует публичному LiteLLM UI; применить `env_set PROXY_BASE_URL "$(public_url ui)"` через `scripts/lib.sh` и пересоздать только LiteLLM.

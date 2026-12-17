@@ -10,7 +10,15 @@ say() { echo "== $*"; }
 if [ "${SKIP_IMAGES:-0}" != "1" ]; then
     if [ "${SKIP_LOGIN:-0}" != "1" ]; then
         say "вход в GHCR (учётные данные только для чтения внешних пакетов)"
-        docker login ghcr.io
+        if [ -n "${GH_USER:-}" ] || [ -n "${GH_PAT:-}" ]; then
+            [ -n "${GH_USER:-}" ] && [ -n "${GH_PAT:-}" ] || {
+                echo "ОШИБКА: задайте обе переменные GH_USER и GH_PAT или оставьте их пустыми для интерактивного входа" >&2
+                exit 1
+            }
+            printf '%s' "$GH_PAT" | docker login ghcr.io --username "$GH_USER" --password-stdin
+        else
+            docker login ghcr.io
+        fi
         say "вход во внутренний Harbor"
         docker login "$HARBOR_REGISTRY"
     fi
