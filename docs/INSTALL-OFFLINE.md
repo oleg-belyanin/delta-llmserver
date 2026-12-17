@@ -1,6 +1,6 @@
 # Установка выпуска на gateway
 
-Инструкция выполняется на Debian 13 AMD64. Целевой повторяемый маршрут после настройки GitLab CI использует внутренние Harbor и Artifact Keeper по [TRANSFER.md](TRANSFER.md). Для первичного запуска 3.003 по решению владельца допускается уже скачанный и проверенный GitHub Release на целевом сервере; во время самой установки внешний интернет не используется.
+Инструкция выполняется на Debian 13 AMD64. Текущий перенос использует GitHub Release на целевом сервере и внутренний Harbor по [TRANSFER.md](TRANSFER.md), без Artifact Keeper. При закрытом внешнем канале архив и его сумма переносятся через согласованный SCP. Во время самой установки внешний интернет не используется.
 
 ## 1. Подготовить TLS
 
@@ -13,53 +13,41 @@ SAN сертификата должен содержать `iPAddress:10.77.95.8
 
 ## 2. Получить и проверить выпуск
 
-### 2.1. Первичный запуск из уже скачанного Release
+### 2.1. Скачивание непосредственно из GitHub Release
 
-Для карточки 3.003 используйте каталог, полученный внутренним импортёром из GitHub до загрузки в Artifact Keeper. Повторно проверьте все записи `SHA256SUMS`, распакуйте архив и сверите версию манифеста:
+На `10.77.95.88`, из каталога исходников:
 
 ```bash
 cd /home/llm/llmserver-transfer
 VERSION=v2026.12.10.1
-python3 transfer/artifact_transfer.py verify --directory "dist/$VERSION-import"
-
-WORK="$HOME/llmserver-release-$VERSION"
-mkdir -p "$WORK/unpacked"
-tar -xzf "dist/$VERSION-import/llmserver-offline-$VERSION.tar.gz" -C "$WORK/unpacked"
-python3 - "$WORK/unpacked/MANIFEST.json" "$VERSION" <<'PY'
-import json
-import sys
-
-manifest = json.load(open(sys.argv[1], encoding="utf-8"))
-if manifest.get("version") != sys.argv[2]:
-    raise SystemExit("ОШИБКА: версия MANIFEST.json не совпадает с запрошенной")
-print("MANIFEST version: OK")
-PY
-```
-
-Далее перейдите к установке сертификата в разделе 3. Внешняя сеть на этом этапе не нужна.
-
-### 2.2. Целевой маршрут из Artifact Keeper
-
-После настройки внутреннего CI выполните из каталога внутреннего Git-клона:
-
-```bash
-VERSION=v2026.12.10.1
 VERSION="$VERSION" bash transfer/download-internal.sh
 ```
 
-Скрипт запросит **read-only token Artifact Keeper**, скачает архив и `.sha256` из:
+Скрипт скачивает все файлы выбранного Release, проверяет каждую запись `SHA256SUMS`, распаковывает офлайн-архив и сверяет версию `MANIFEST.json`. Токен Artifact Keeper не запрашивается. Для приватного GitHub-репозитория используйте `GITHUB_AUTH=1`: GitHub token будет запрошен скрытым вводом.
+
+Результат распаковывается в `$HOME/llmserver-release-<VERSION>/unpacked`.
+
+### 2.2. Перенос через SCP без внешнего канала
+
+Если GitHub с внутреннего сервера недоступен, передайте через согласованный SCP два файла из Release:
 
 ```text
-https://repo.delta.local/api/v1/repositories/llmserver/download/<VERSION>/
+llmserver-offline-<VERSION>.tar.gz
+llmserver-offline-<VERSION>.tar.gz.sha256
 ```
 
-Затем он проверит SHA-256 и распакует выпуск:
+Поместите их в отдельный каталог и выполните на Debian:
 
-```text
-$HOME/llmserver-release-<VERSION>/unpacked
+```bash
+VERSION=v2026.12.10.1
+WORK="$HOME/llmserver-release-$VERSION"
+mkdir -p "$WORK/download" "$WORK/unpacked"
+cd "$WORK/download"
+sha256sum -c "llmserver-offline-$VERSION.tar.gz.sha256"
+tar -xzf "llmserver-offline-$VERSION.tar.gz" -C "$WORK/unpacked"
 ```
 
-Несовпадение суммы приводит к удалению скачанного архива и остановке.
+После проверки перейдите к разделу 3. Не распаковывайте архив при ошибке контрольной суммы.
 
 ## 3. Установить сертификат шлюза
 
@@ -129,7 +117,17 @@ bash scripts/smoke-test.sh
 
 - чат: `https://10.77.95.88/`;
 - API: `https://10.77.95.88:8443/v1`;
-- администрирование LiteLLM до 3.011: SSH-туннель на `127.0.0.1:8080`; после 3.011: `https://10.77.95.88:9443/ui` либо `https://llmgate.delta.local:9443/ui`, логин `admin`, отдельный пароль `LITELLM_UI_PASSWORD`.
+- администрирование LiteLLM: `https://10.77.95.88:9443/ui/` либо `https://llmgate.delta.local:9443/ui/`, логин `admin`, отдельный пароль `LITELLM_UI_PASSWORD`; SSH-туннель не требуется.
+
+`PROXY_BASE_URL` автоматически задаётся равным публичному HTTPS-origin LiteLLM UI, чтобы ссылки-приглашения не формировались с `http://`. Для уже работающего стека после установки обновлённых файлов примените:
+
+```bash
+cd /opt/llm-platform/gateway
+bash -c 'source scripts/lib.sh; env_set PROXY_BASE_URL "$(public_url ui)"'
+docker compose up -d --force-recreate litellm
+```
+
+Пересоздание LiteLLM может прервать активные ответы моделей. После входа создайте новую тестовую ссылку-приглашение и убедитесь, что она начинается с `https://`.
 
 Пароль администратора чата находится в защищённом `/opt/llm-platform/gateway/.env`. Не выводите этот файл в общий терминал или переписку.
 

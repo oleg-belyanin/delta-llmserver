@@ -63,6 +63,18 @@ exit 0""")
         self.assertIn("config --images", calls)
         self.assertNotIn("pull", calls)
 
+    def test_proxy_base_url_follows_ui_tls_and_preserves_custom(self):
+        env = self.root / "gateway/.env"
+        env.write_text("TLS_ENABLED=true\nPUBLIC_HOST=llmgate.delta.local\nHTTPS_UI_PORT=9443\nPROXY_BASE_URL=http://127.0.0.1:8080\n")
+        command = "source gateway/scripts/lib.sh; ensure_proxy_base_url; env_get PROXY_BASE_URL"
+        result = subprocess.run(["bash", "-c", command], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "https://llmgate.delta.local:9443")
+        env.write_text(env.read_text() + "PROXY_BASE_URL=https://custom.example:9443\n")
+        result = subprocess.run(["bash", "-c", command], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "https://custom.example:9443")
+
     def test_nodes(self):
         self.stub("curl", """echo '{"data":[{"id":"qwen3.8"}]}'""")
         for urls in ("", " , , ", "bad", "http://host:8000/v1"):

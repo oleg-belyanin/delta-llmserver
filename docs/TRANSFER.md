@@ -12,7 +12,7 @@
 | DNS шлюза | `llmgate.delta.local` (A-запись создана) |
 | Внутренний Git | `https://glab.delta.local/ai_projects/llmserver` |
 | Harbor | `reg.delta.local/ai/<компонент>:<VERSION>` |
-| Artifact Keeper | `repo.delta.local`, Generic-репозиторий `llmserver` |
+| Artifact Keeper | Исключён из текущего переноса; повторное включение — карточка 7.001 |
 | Каталог установки | `/opt/llm-platform` |
 
 Внешний GitHub-репозиторий на момент настройки является публичным. Не помещайте в него внутренние сертификаты, `.env`, данные, токены и другие секреты. Если содержимое не должно быть публичным, сначала измените видимость репозитория и используйте `GITHUB_AUTH=1` при внутреннем скачивании Release.
@@ -190,9 +190,9 @@ git push origin --tags
 
 GitLab запросит свои учётные данные. Первоначальный внутренний проект должен быть пустым; force-push и `push --mirror` не требуются.
 
-## 6. Импорт образов и артефактов
+## 6. Импорт образов без Artifact Keeper
 
-Это временный ручной сценарий. Он уже подготовил образы для первичного запуска, но до решений 3.008–3.010 не является целевым GitLab CI и не подтверждает сохранение digest либо сквозную загрузку Artifact Keeper. Повторять его для установки 3.003 не требуется.
+Это временный ручной сценарий. Он уже подготовил образы для первичного запуска, но до решений 3.008–3.009 не является целевым GitLab CI и не подтверждает сохранение digest. Повторять его для установки 3.003 не требуется.
 
 На `10.77.95.88`, из каталога исходников:
 
@@ -204,32 +204,28 @@ VERSION="$VERSION" bash transfer/import-internal.sh
 Скрипт интерактивно запросит:
 
 - вход в GHCR — внешние учётные данные только для чтения пакетов;
-- вход в `reg.delta.local` — robot account с push/pull;
-- publisher token Artifact Keeper.
+- вход в `reg.delta.local` — robot account с push/pull.
 
 Для каждого компонента выполняется:
 
-```text
-GHCR pull → проверка AMD64 → tag reg.delta.local/ai/... → Harbor push
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 35, "rankSpacing": 45, "curve": "linear", "useMaxWidth": true}}}%%
+flowchart LR
+    P["GHCR pull"] --> A["Проверка AMD64"]
+    A --> T["tag<br/>reg.delta.local/ai/..."]
+    T --> H["Harbor push"]
 ```
 
-Затем скачиваются файлы GitHub Release, проверяются все записи `SHA256SUMS`, и файлы загружаются в Artifact Keeper по пути `$VERSION/`.
+Artifact Keeper не используется. После переноса образов оператор скачивает Release непосредственно из GitHub через `transfer/download-internal.sh`; при закрытом канале архив и `.sha256` переносятся через SCP по [INSTALL-OFFLINE.md](INSTALL-OFFLINE.md#22-перенос-через-scp-без-внешнего-канала).
 
 Полезные варианты:
 
 ```bash
-# Повторить только артефакты, если образы уже импортированы.
-VERSION="$VERSION" SKIP_IMAGES=1 bash transfer/import-internal.sh
-
-# Повторить только образы.
-VERSION="$VERSION" SKIP_ARTIFACTS=1 bash transfer/import-internal.sh
-
 # Использовать уже существующие docker-сессии реестров.
 VERSION="$VERSION" SKIP_LOGIN=1 bash transfer/import-internal.sh
-
-# Приватный GitHub Release: скрипт отдельно запросит GitHub token.
-VERSION="$VERSION" GITHUB_AUTH=1 bash transfer/import-internal.sh
 ```
+
+Для скачивания приватного GitHub Release при последующей установке используется `GITHUB_AUTH=1` с `download-internal.sh`, а не с импортом образов.
 
 После импорта проверьте в Harbor наличие пяти репозиториев и завершение сканирования Trivy. Временный внешний доступ и внешние токены следует отозвать после завершения работ. GHCR logout скрипт выполняет автоматически; Harbor logout выполняется после установки.
 
@@ -257,6 +253,7 @@ VERSION=<новый-тег> bash transfer/import-internal.sh
 - `unauthorized` при pull внутри — проверить `read:packages`, Harbor robot account и срок его действия.
 - `CERTIFICATE_VERIFY_FAILED` — проверить установку корневого `delta-AUS-CA` и `Verification: OK` через `openssl s_client`.
 - Ошибка SHA-256 — файл удаляется или установка останавливается; не продолжать с непроверенным артефактом.
+- nginx 400 на onboarding-ссылке — проверить, что `PROXY_BASE_URL` начинается с `https://` и соответствует публичному LiteLLM UI; применить `env_set PROXY_BASE_URL "$(public_url ui)"` через `scripts/lib.sh` и пересоздать только LiteLLM.
 - Недостаток места — проверить `df -h /var/lib/docker`; чужие образы и тома не удалять автоматически.
 
 Токены не передавайте аргументами командной строки, не сохраняйте в Git и не включайте в журналы. Очистка Bash-истории не заменяет отзыв раскрытого секрета.

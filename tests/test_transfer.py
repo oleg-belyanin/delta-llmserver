@@ -16,6 +16,15 @@ SPEC.loader.exec_module(transfer)
 
 
 class ArtifactTransferTests(unittest.TestCase):
+    def test_active_transfer_scripts_do_not_use_artifact_keeper(self):
+        import_script = (ROOT / "transfer/import-internal.sh").read_text(encoding="utf-8")
+        download_script = (ROOT / "transfer/download-internal.sh").read_text(encoding="utf-8")
+        self.assertNotIn("ak-upload", import_script)
+        self.assertNotIn("ak-download", download_script)
+        self.assertNotIn("repo.delta.local", import_script + download_script)
+        self.assertIn("github-release", download_script)
+        self.assertIn("verify --directory", download_script)
+
     def test_safe_names_and_remote_paths(self):
         for name in ("", ".", "..", "../secret", "dir/file", "dir\\file"):
             with self.subTest(name=name), self.assertRaises(SystemExit):

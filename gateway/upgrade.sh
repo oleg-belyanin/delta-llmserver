@@ -76,6 +76,7 @@ for key in $(grep -E '^[A-Z0-9_]+=GENERATE$' .env.example | cut -d= -f1); do
 done
 
 if [ "${#env_changes[@]}" -eq 0 ]; then echo "== настройки .env: без изменений"; else printf '== %s\n' "${env_changes[@]}"; fi
+ensure_proxy_base_url
 
 bash scripts/render-litellm-config.sh >/dev/null
 free_gb=$(( $(df -Pk "$DD" | awk 'NR==2 {print $4}') / 1048576 ))

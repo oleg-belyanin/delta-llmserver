@@ -108,6 +108,15 @@ public_url() {
     fi
 }
 
+ensure_proxy_base_url() {
+    local current desired
+    current="$(env_get PROXY_BASE_URL)"
+    desired="$(public_url ui)"
+    case "$current" in
+        ""|http://127.0.0.1:8080) env_set PROXY_BASE_URL "$desired" ;;
+    esac
+}
+
 assert_local_images() {
     local image missing=0
     while IFS= read -r image; do

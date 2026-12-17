@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1130" viewBox="0 0 2000 1130" font-family="Arial, Helvetica, sans-serif">
+<defs>
+  <marker id="ah" viewBox="0 0 8 8" markerWidth="6" markerHeight="6" refX="7" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+    <path d="M0,0 L8,4 L0,8 Z" fill="#2d3748"/>
+  </marker>
+</defs>
+<rect width="2000" height="1130" fill="#ffffff"/>
+
+<!-- legend -->
+<text x="45" y="58" font-size="24" font-weight="bold" fill="#4a5568">Условные обозначения</text>
+<line x1="45" y1="92" x2="118" y2="92" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="140" y="100" font-size="21" fill="#4a5568">разрешённое соединение,</text>
+<text x="140" y="127" font-size="21" fill="#4a5568">от инициатора к цели</text>
+<rect x="45" y="148" width="28" height="28" rx="14" fill="#dd6b20" stroke="#dd6b20" stroke-width="1"/>
+<text x="59" y="169" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="85" y="170" font-size="21" fill="#4a5568">защита рабочего места</text>
+<rect x="45" y="188" width="28" height="28" rx="14" fill="#dd6b20" stroke="#dd6b20" stroke-width="1"/>
+<text x="59" y="209" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="85" y="210" font-size="21" fill="#4a5568">защита LLM в контуре</text>
+
+<!-- workstation network -->
+<rect x="470" y="18" width="1150" height="187" rx="8" fill="#f7f8fa" stroke="#9aa5b1" stroke-width="3" stroke-dasharray="10 7"/>
+<text x="488" y="50" font-size="24" font-weight="bold" fill="#4a5568">Сеть рабочих мест</text>
+<rect x="480" y="95" width="330" height="88" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="645" y="134" font-size="30" font-weight="bold" fill="#1a202c" text-anchor="middle">OpenCode</text>
+<text x="645" y="164" font-size="18" fill="#4a5568" text-anchor="middle">рабочее место без выхода в интернет</text>
+<rect x="830" y="95" width="350" height="88" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1005" y="134" font-size="30" font-weight="bold" fill="#1a202c" text-anchor="middle">DeltaChat</text>
+<text x="1005" y="164" font-size="18" fill="#4a5568" text-anchor="middle">рабочее место, интернет есть или нет</text>
+<!-- AI firewall (1) around the workstation -->
+<rect x="1192" y="58" width="418" height="138" rx="16" fill="#fff1e6" stroke="#dd6b20" stroke-width="4"/>
+<rect x="1204" y="66" width="26" height="26" rx="13" fill="#dd6b20" stroke="#dd6b20" stroke-width="1"/>
+<text x="1217" y="85" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="1238" y="86" font-size="20" font-weight="bold" fill="#9c4221">AI-фаервол Check Point</text>
+<rect x="1205" y="97" width="392" height="88" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="1401" y="133" font-size="23" font-weight="bold" fill="#1a202c" text-anchor="middle">Cursor / Claude Code / Cowork</text>
+<text x="1401" y="165" font-size="18" fill="#4a5568" text-anchor="middle">рабочее место с интернетом</text>
+
+<!-- contour -->
+<rect x="22" y="235" width="1455" height="865" rx="28" fill="#f7f8fa" stroke="#9aa5b1" stroke-width="3"/>
+<text x="45" y="1090" font-size="22" font-weight="bold" fill="#4a5568">Серверный контур — без выхода в интернет</text>
+
+<!-- OpenCode -> Apprica -->
+<line x1="645" y1="183" x2="645" y2="267" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="660" y="226" font-size="21" fill="#2d3748">HTTPS 443</text>
+
+<!-- DeltaChat workstation -> DeltaChat -->
+<line x1="1100" y1="183" x2="1100" y2="267" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="1115" y="226" font-size="21" fill="#2d3748">HTTPS 443</text>
+
+<!-- IDE workstation (под защитой 1) -> anonymizer -->
+<polyline points="1610,141 1745,141 1745,497" fill="none" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="1757" y="300" font-size="21" fill="#2d3748">HTTPS 443</text>
+
+<!-- Apprica -->
+<rect x="560" y="270" width="380" height="210" rx="14" fill="#efe9fb" stroke="#6b46c1" stroke-width="3"/>
+<text x="750" y="314" font-size="36" font-weight="bold" fill="#1a202c" text-anchor="middle">Apprica</text>
+<text x="750" y="346" font-size="21" fill="#4a5568" text-anchor="middle">платформа AI-агентов разработки</text>
+<text x="582" y="392" font-size="23" fill="#1a202c">• ведёт задачу по этапам SDLC</text>
+<text x="582" y="426" font-size="23" fill="#1a202c">• LLM — только через шлюз</text>
+<text x="582" y="460" font-size="23" fill="#1a202c">• итог подтверждает человек</text>
+
+<!-- Dev systems -->
+<text x="45" y="266" font-size="22" font-weight="bold" fill="#4a5568">Системы разработки</text>
+<rect x="45" y="278" width="355" height="60" rx="12" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="222" y="308" font-size="28" font-weight="bold" fill="#1a202c" text-anchor="middle">Jira</text>
+<text x="222" y="329" font-size="19" fill="#4a5568" text-anchor="middle">задачи, постановка, отчёты</text>
+<rect x="45" y="352" width="355" height="60" rx="12" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="222" y="382" font-size="28" font-weight="bold" fill="#1a202c" text-anchor="middle">Confluence</text>
+<text x="222" y="403" font-size="19" fill="#4a5568" text-anchor="middle">требования, документация</text>
+<rect x="45" y="426" width="355" height="60" rx="12" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="222" y="456" font-size="28" font-weight="bold" fill="#1a202c" text-anchor="middle">GitLab</text>
+<text x="222" y="477" font-size="19" fill="#4a5568" text-anchor="middle">код, ветки задач</text>
+<line x1="560" y1="308" x2="403" y2="308" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="560" y1="382" x2="403" y2="382" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="560" y1="456" x2="403" y2="456" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="481" y="296" font-size="21" fill="#2d3748" text-anchor="middle">API</text>
+<text x="481" y="370" font-size="21" fill="#2d3748" text-anchor="middle">API</text>
+<text x="481" y="444" font-size="21" fill="#2d3748" text-anchor="middle">API / SSH</text>
+
+<!-- clients -->
+<text x="45" y="524" font-size="24" font-weight="bold" fill="#4a5568">Клиенты LLM-платформы</text>
+<rect x="45" y="540" width="360" height="90" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="225" y="582" font-size="32" font-weight="bold" fill="#1a202c" text-anchor="middle">n8n</text>
+<text x="225" y="612" font-size="22" fill="#4a5568" text-anchor="middle">автоматизация, в контуре</text>
+<rect x="45" y="655" width="360" height="90" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="225" y="697" font-size="32" font-weight="bold" fill="#1a202c" text-anchor="middle">AI-протокол</text>
+<text x="225" y="727" font-size="22" fill="#4a5568" text-anchor="middle">сервис протоколирования</text>
+<rect x="45" y="770" width="360" height="90" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="225" y="812" font-size="32" font-weight="bold" fill="#1a202c" text-anchor="middle">OCR</text>
+<text x="225" y="842" font-size="22" fill="#4a5568" text-anchor="middle">распознавание документов</text>
+<rect x="45" y="960" width="360" height="100" rx="14" fill="#e3eefa" stroke="#2b6cb0" stroke-width="3"/>
+<text x="225" y="1003" font-size="32" font-weight="bold" fill="#1a202c" text-anchor="middle">Стройбат</text>
+<text x="225" y="1035" font-size="22" fill="#4a5568" text-anchor="middle">внешняя система, в контуре</text>
+<line x1="225" y1="866" x2="225" y2="954" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="245" y="917" font-size="22" fill="#2d3748">интеграция</text>
+
+<!-- AI firewall (2) around the gateway -->
+<rect x="548" y="515" width="404" height="565" rx="18" fill="#fff1e6" stroke="#dd6b20" stroke-width="4"/>
+<rect x="562" y="526" width="28" height="28" rx="14" fill="#dd6b20" stroke="#dd6b20" stroke-width="1"/>
+<text x="576" y="547" font-size="19" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="598" y="548" font-size="21" font-weight="bold" fill="#9c4221">AI-фаервол Check Point</text>
+
+<!-- Apprica -> gateway -->
+<line x1="880" y1="480" x2="880" y2="567" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="868" y="505" font-size="20" fill="#2d3748" text-anchor="end">HTTPS 443</text>
+
+<!-- clients -> gateway (через фаервол) -->
+<line x1="405" y1="640" x2="572" y2="640" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="425" y="626" font-size="21" fill="#2d3748">HTTPS 443</text>
+<line x1="405" y1="720" x2="572" y2="720" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="405" y1="815" x2="572" y2="815" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+
+<!-- gateway -->
+<rect x="575" y="570" width="350" height="495" rx="14" fill="#e4f3e8" stroke="#2f9e5f" stroke-width="3"/>
+<text x="750" y="615" font-size="34" font-weight="bold" fill="#1a202c" text-anchor="middle">LLM-шлюз</text>
+<text x="750" y="646" font-size="22" fill="#4a5568" text-anchor="middle">nginx (TLS) + LiteLLM</text>
+<g font-size="23" fill="#1a202c">
+  <text x="600" y="700">• единая точка входа :443</text>
+  <text x="600" y="736">• ключ на каждого клиента</text>
+  <text x="600" y="772">• доступ к моделям по ключу</text>
+  <text x="600" y="808">• лимиты и очередь</text>
+  <text x="600" y="844">• журнал запросов</text>
+  <text x="618" y="878">(без тел запросов)</text>
+  <text x="600" y="914">• маршрут: локально или</text>
+  <text x="618" y="948">через анонимайзер</text>
+</g>
+
+<!-- DeltaChat -->
+<rect x="1000" y="270" width="455" height="100" rx="14" fill="#efe9fb" stroke="#6b46c1" stroke-width="3"/>
+<text x="1227" y="308" font-size="27" font-weight="bold" fill="#1a202c" text-anchor="middle">DeltaChat (перспектива)</text>
+<text x="1227" y="342" font-size="19" fill="#4a5568" text-anchor="middle">веб-чат; к модели — только через шлюз</text>
+<polyline points="1000,340 970,340 970,595 928,595" fill="none" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+
+<!-- gateway -> LLM servers -->
+<line x1="925" y1="660" x2="1005" y2="660" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="958" y="648" font-size="17" fill="#2d3748">HTTP</text>
+<text x="958" y="684" font-size="17" fill="#2d3748">:8000</text>
+
+<!-- LLM servers 1..N -->
+<rect x="1034" y="396" width="420" height="365" rx="14" fill="#fbe7c0" stroke="#c77d0a" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="1022" y="408" width="420" height="365" rx="14" fill="#fcebc9" stroke="#c77d0a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1454" y="389" font-size="17" font-weight="bold" fill="#8a5300" text-anchor="end">+ LLM-сервер 2…N (голосовой бот и др.)</text>
+<rect x="1010" y="420" width="420" height="365" rx="14" fill="#fdf0d5" stroke="#c77d0a" stroke-width="3"/>
+<text x="1220" y="458" font-size="32" font-weight="bold" fill="#1a202c" text-anchor="middle">LLM-сервер</text>
+<text x="1220" y="489" font-size="20" fill="#4a5568" text-anchor="middle">GPU RTX PRO 6000, 96 ГБ · 128 ГБ RAM</text>
+<text x="1220" y="516" font-size="20" fill="#4a5568" text-anchor="middle">Ubuntu 24.04 · Docker · vLLM :8000</text>
+<rect x="1030" y="532" width="380" height="64" rx="10" fill="#ffffff" stroke="#c77d0a" stroke-width="2"/>
+<text x="1045" y="559" font-size="23" font-weight="bold" fill="#1a202c">qwen3.8</text>
+<text x="1045" y="584" font-size="18" fill="#4a5568">базовая модель Qwen3.8-27B FP8</text>
+<rect x="1030" y="606" width="380" height="64" rx="10" fill="#ffffff" stroke="#c77d0a" stroke-width="2"/>
+<text x="1045" y="633" font-size="23" font-weight="bold" fill="#1a202c">qwen3.8-opencode</text>
+<text x="1045" y="658" font-size="18" fill="#4a5568">база + LoRA (код)</text>
+<rect x="1030" y="680" width="380" height="64" rx="10" fill="#ffffff" stroke="#c77d0a" stroke-width="2"/>
+<text x="1045" y="707" font-size="23" font-weight="bold" fill="#1a202c">qwen3.8-ocr</text>
+<text x="1045" y="732" font-size="18" fill="#4a5568">база + LoRA (документы)</text>
+
+<!-- DMZ -->
+<rect x="1495" y="450" width="490" height="400" rx="8" fill="#fff6f5" stroke="#cc2f2f" stroke-width="3" stroke-dasharray="10 7"/>
+<text x="1925" y="838" font-size="20" font-weight="bold" fill="#4a5568" text-anchor="end">DMZ — выход наружу</text>
+
+<!-- AI anonymizer -->
+<rect x="1520" y="500" width="445" height="200" rx="14" fill="#fde2df" stroke="#cc2f2f" stroke-width="3"/>
+<text x="1742" y="548" font-size="34" font-weight="bold" fill="#1a202c" text-anchor="middle">AI-анонимайзер</text>
+<g font-size="20" fill="#4a5568" text-anchor="middle">
+  <text x="1742" y="586">маскирует ПДн и секреты в запросах,</text>
+  <text x="1742" y="613">возвращает значения в ответах;</text>
+  <text x="1742" y="640">при сомнении блокирует</text>
+</g>
+<text x="1742" y="678" font-size="19" font-weight="bold" fill="#9b2c2c" text-anchor="middle">единственный выход к внешним моделям</text>
+
+<!-- gateway -> anonymizer (внешний маршрут) -->
+<polyline points="925,830 1600,830 1600,703" fill="none" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="1000" y="818" font-size="20" fill="#2d3748">HTTPS · внешний маршрут через анонимайзер</text>
+
+<!-- anonymizer -> Internet -->
+<line x1="1945" y1="700" x2="1945" y2="877" stroke="#2d3748" stroke-width="4" marker-end="url(#ah)"/>
+<text x="1930" y="770" font-size="19" fill="#2d3748" text-anchor="end">HTTPS 443,</text>
+<text x="1930" y="794" font-size="19" fill="#2d3748" text-anchor="end">исходящий</text>
+
+<!-- Internet -->
+<rect x="1520" y="880" width="445" height="210" rx="14" fill="#edf0f5" stroke="#7a8594" stroke-width="3"/>
+<text x="1742" y="920" font-size="28" font-weight="bold" fill="#1a202c" text-anchor="middle">Интернет — провайдеры ИИ</text>
+<g font-size="22" fill="#1a202c">
+  <text x="1555" y="962">Anthropic (Claude)</text>
+  <text x="1555" y="997">OpenAI</text>
+  <text x="1555" y="1032">Cursor</text>
+  <text x="1555" y="1067">другие LLM</text>
+  <text x="1790" y="962">Яндекс</text>
+  <text x="1790" y="997">Сбер</text>
+  <text x="1790" y="1032">OpenRouter</text>
+</g>
+</svg>

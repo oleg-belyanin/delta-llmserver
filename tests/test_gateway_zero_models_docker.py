@@ -27,15 +27,19 @@ class LiteLLMZeroModelsTest(unittest.TestCase):
     def _remove_container(self):
         subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
 
-    def _start(self, config):
+    def _start(self, config, proxy_base_url=None):
         if self.port is not None:
             self._remove_container()
         self.config.write_text(config, encoding="utf-8")
+        environment = []
+        if proxy_base_url is not None:
+            environment = ["-e", f"PROXY_BASE_URL={proxy_base_url}"]
         subprocess.run([
             "docker", "run", "-d", "--name", self.name,
             "-e", f"LITELLM_MASTER_KEY={MASTER_KEY}",
             "-e", "LITELLM_TELEMETRY=False",
             "-e", "LITELLM_MODE=PRODUCTION",
+            *environment,
             "-p", "127.0.0.1::4000",
             "-v", f"{self.config}:/app/config.yaml:ro",
             "-v", f"{ROOT / 'gateway/config/litellm_callbacks.py'}:/app/litellm_callbacks.py:ro",
@@ -84,7 +88,7 @@ litellm_settings:
   callbacks: litellm_callbacks.proxy_handler_instance
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
-""")
+""", proxy_base_url="https://llmgate.delta.local:9443")
         status, _, body = self._request("GET", "/v1/models")
         self.assertEqual(status, 200)
         self.assertEqual(body["data"], [])
@@ -93,6 +97,9 @@ general_settings:
             self.assertEqual(status, 503)
             self.assertEqual(body["error"]["code"], "no_models_configured")
             self.assertTrue(headers["x-request-id"])
+        status, _, body = self._request("GET", "/sso/get/ui_settings")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["PROXY_BASE_URL"], "https://llmgate.delta.local:9443")
 
     def test_unknown_model_is_404_and_dead_node_is_safe_503(self):
         self._start("""model_list:

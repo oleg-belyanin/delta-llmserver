@@ -27,6 +27,7 @@ if [ "$(env_get PUBLIC_HOST)" = "llm-gateway.example.local" ]; then
     guess="$(hostname -I 2>/dev/null | awk '{print $1}')"
     if [ -n "$guess" ]; then env_set PUBLIC_HOST "$guess"; say "PUBLIC_HOST не задан, взят адрес шлюза: $guess"; fi
 fi
+ensure_proxy_base_url
 ensure_vllm_key
 bash scripts/preflight.sh
 DD="$(data_dir)"

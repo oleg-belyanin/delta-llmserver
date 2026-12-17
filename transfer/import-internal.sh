@@ -1,12 +1,9 @@
 #!/bin/bash
-# Запускается на 10.77.95.88: GHCR → Harbor, GitHub Release → Artifact Keeper.
+# Запускается на 10.77.95.88: GHCR → Harbor. Release скачивается отдельно из GitHub.
 set -euo pipefail
 source "$(dirname "$0")/images.sh"
 require_version
 require_docker
-
-WORK="${WORK:-$PROJECT_ROOT/dist/$VERSION-import}"
-mkdir -p "$WORK"
 
 say() { echo "== $*"; }
 
@@ -30,18 +27,6 @@ if [ "${SKIP_IMAGES:-0}" != "1" ]; then
         docker push "$target_image"
     done
     docker logout ghcr.io >/dev/null 2>&1 || true
-fi
-
-if [ "${SKIP_ARTIFACTS:-0}" != "1" ]; then
-    say "скачивание GitHub Release $VERSION"
-    github_auth=()
-    [ -z "${GITHUB_AUTH:-}" ] || github_auth+=(--auth)
-    python3 "$TRANSFER_ROOT/artifact_transfer.py" github-release \
-        --repository "$GITHUB_REPOSITORY" --tag "$VERSION" --output "$WORK" "${github_auth[@]}"
-    python3 "$TRANSFER_ROOT/artifact_transfer.py" verify --directory "$WORK"
-    say "загрузка артефактов во внутренний Artifact Keeper"
-    python3 "$TRANSFER_ROOT/artifact_transfer.py" ak-upload \
-        --remote-path "$VERSION" --input "$WORK"
 fi
 
 say "импорт $VERSION завершён"

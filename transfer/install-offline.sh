@@ -1,5 +1,5 @@
 #!/bin/bash
-# Установка одного распакованного релиза из внутренних Harbor/Artifact Keeper.
+# Установка одного распакованного релиза из Harbor и GitHub Release/SCP, без Artifact Keeper.
 set -euo pipefail
 SUITE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_ROOT="${INSTALL_ROOT:-/opt/llm-platform}"

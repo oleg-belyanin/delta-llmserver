@@ -2,21 +2,25 @@
 
 Проект использует повторяемый выпуск одной версии:
 
-```text
-Внешняя Linux-машина
-  ├─ Git commit/tag → github.com/oleg-belyanin/delta-llmserver
-  ├─ пять образов → GHCR
-  └─ офлайн-архив + SHA-256 → GitHub Release
-                                      │
-                         импорт на 10.77.95.88
-                                      │
-  ┌───────────────────────────────────┼──────────────────────────┐
-  ▼                                   ▼                          ▼
-GitLab                              Harbor                  Artifact Keeper
-glab.delta.local/ai_projects/llmserver  reg.delta.local/ai   repo.delta.local/llmserver
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 55, "curve": "linear", "useMaxWidth": true}}}%%
+flowchart LR
+    subgraph EXT["Внешняя Linux-машина"]
+        G["Git commit/tag<br/>github.com/oleg-belyanin/delta-llmserver"]
+        C["Пять образов<br/>GHCR"]
+        R["Офлайн-архив + SHA-256<br/>GitHub Release"]
+    end
+    I["Импорт на<br/>10.77.95.88"]
+    GL["GitLab<br/>glab.delta.local/ai_projects/llmserver"]
+    H["Harbor<br/>reg.delta.local/ai"]
+    G --> I
+    C --> I
+    R --> I
+    I --> GL
+    I --> H
 ```
 
-На целевом шлюзе не требуются внешние Docker Hub, GHCR, PyPI или APT. В целевом маршруте Debian 13 скачивает проверенный архив из Artifact Keeper, образы — из Harbor. Для первичного запуска 3.003 допускается локальная распаковка уже скачанного и проверенного GitHub Release по [INSTALL-OFFLINE.md](docs/INSTALL-OFFLINE.md#21-первичный-запуск-из-уже-скачанного-release); GitLab CI и Artifact Keeper настраиваются после пользовательской приёмки. Основное DNS-имя шлюза — `llmgate.delta.local`; занятый `chat.delta.local` не используется.
+Во время установки не требуются внешние Docker Hub, GHCR, PyPI или APT. Debian 13 скачивает проверенный Release непосредственно из GitHub либо получает архив через SCP, образы — из Harbor. Artifact Keeper исключён из текущего переноса и обновления. Основное DNS-имя шлюза — `llmgate.delta.local`; занятый `chat.delta.local` не используется.
 
 ## Документы
 
