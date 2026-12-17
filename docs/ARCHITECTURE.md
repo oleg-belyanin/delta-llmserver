@@ -595,6 +595,7 @@ flowchart TB
 | 3.012 | Контур Стройбата и сервиса OCR | Разделы 3, 5.2, 6, 8; README; целевое подключение 4.005 |
 | 3.015 | Перенос и обновление без Artifact Keeper | Раздел 11; GitHub Release/SCP, Harbor и SHA-256 |
 | 3.016 | GHCR credentials через GH_USER/GH_PAT | Раздел 11; `docker login --password-stdin`, отсутствие PAT в argv и журналах |
+| 3.017 | Прямое соединение loopback в тестах переноса | Раздел 11; `ProxyHandler({})` только для localhost/127.0.0.1/::1 |
 | 3.013 | HTTPS в ссылках-приглашениях LiteLLM UI | Разделы 5, 7–8; `PROXY_BASE_URL`; Docker и целевой UI |
 | 3.014 | Базовый URL LiteLLM UI вместо Swagger | Разделы 5, 8; корень 9443 → окно входа; API 8443 |
 | 3.004 | Повтор, обновление, откат | Разделы 7, 11–12; фактический стенд |

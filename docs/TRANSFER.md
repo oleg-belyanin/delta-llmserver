@@ -263,7 +263,7 @@ VERSION=<новый-тег> bash transfer/import-internal.sh
 - `denied` при push в GHCR — проверить `write:packages` и имя пакета.
 - `unauthorized` при pull внутри — проверить `read:packages`, Harbor robot account и срок его действия.
 - `asyncio.to_thread` отсутствует — тесты запущены на Python < 3.9; выйти из Anaconda и использовать системный Python ≥ 3.10. Публикационный скрипт останавливается на такой версии заранее.
-- Временный HTTP 503 в локальном HTTP-тесте — повторить полный прогон на системном Python; при повторении проверить прокси-окружение и журнал локального сервера, не раскрывая credentials.
+- Временный HTTP 503 в локальном HTTP-тесте — loopback-запросы `localhost`/`127.0.0.1`/`::1` выполняются напрямую, без proxy. Обновить код и повторить полный прогон на системном Python; при сохранении ошибки проверить прокси-окружение и журнал локального сервера, не раскрывая credentials.
 - `CERTIFICATE_VERIFY_FAILED` — проверить установку корневого `delta-AUS-CA` и `Verification: OK` через `openssl s_client`.
 - Ошибка SHA-256 — файл удаляется или установка останавливается; не продолжать с непроверенным артефактом.
 - nginx 400 на onboarding-ссылке — проверить, что `PROXY_BASE_URL` начинается с `https://` и соответствует публичному LiteLLM UI; применить `env_set PROXY_BASE_URL "$(public_url ui)"` через `scripts/lib.sh` и пересоздать только LiteLLM.

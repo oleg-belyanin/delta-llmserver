@@ -135,7 +135,10 @@ exit 0
             digest = hashlib.sha256(payload).hexdigest()
             (source / "bundle.tar.gz.sha256").write_text(f"{digest}  bundle.tar.gz\n", encoding="utf-8")
             base_url = f"http://127.0.0.1:{server.server_port}"
-            with patch("getpass.getpass", return_value="synthetic-token"):
+            with patch("getpass.getpass", return_value="synthetic-token"), patch.dict(
+                os.environ,
+                {"http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9"},
+            ):
                 transfer.ak_upload(SimpleNamespace(
                     base_url=base_url, repository="llmserver", remote_path="v1", input=source,
                 ))

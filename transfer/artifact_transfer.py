@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import sys
 import urllib.error
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 DEFAULT_GITHUB_REPOSITORY = "oleg-belyanin/delta-llmserver"
 DEFAULT_AK_BASE_URL = "https://repo.delta.local"
@@ -49,6 +49,9 @@ def request(url, token="", method="GET", data=None, accept=""):
 
 def open_url(req):
     try:
+        if (urlsplit(req.full_url).hostname or "").lower() in ("localhost", "127.0.0.1", "::1"):
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            return opener.open(req, timeout=120)
         return urllib.request.urlopen(req, timeout=120)
     except urllib.error.HTTPError as exc:
         body = exc.read(300).decode("utf-8", errors="replace")
