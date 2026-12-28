@@ -122,9 +122,9 @@ exit 0""")
     def test_tool_calling_enabled_for_vllm_services(self):
         compose = (ROOT / "gpu-node/docker-compose.yml").read_text()
         qwen, form13 = compose.split("  vllm-form13:", 1)
-        for service in (qwen, form13):
-            self.assertIn("--enable-auto-tool-choice", service)
-            self.assertIn("--tool-call-parser qwen3", service)
+        self.assertIn("--enable-auto-tool-choice --tool-call-parser qwen3_coder\n", qwen)
+        self.assertIn("--enable-auto-tool-choice --tool-call-parser hermes\n", form13)
+        self.assertIn("--reasoning-parser qwen3\n", qwen)
         gateway = (ROOT / "gateway/docker-compose.yml").read_text()
         self.assertIn('DEFAULT_MODEL_PARAMS: \'{"function_calling": "legacy"}\'', gateway)
 

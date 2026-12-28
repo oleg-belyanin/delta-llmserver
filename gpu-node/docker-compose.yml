@@ -41,7 +41,7 @@ services:
         --gpu-memory-utilization ${QWEN_GPU_UTIL:-0.68}
         --max-num-seqs ${QWEN_MAX_NUM_SEQS:-16}
         --reasoning-parser qwen3
-        --enable-auto-tool-choice --tool-call-parser qwen3
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder
         --default-chat-template-kwargs "{\"enable_thinking\": false}"
         --limit-mm-per-prompt "{\"image\": $${QWEN_MAX_IMAGES_PER_PROMPT}, \"video\": 0}"
         $${QWEN_EXTRA_ARGS}
@@ -76,7 +76,7 @@ services:
       - >-
         exec vllm serve "/models/${FORM13_MODEL_PATH:-${FORM13_BASE_REPO:-Qwen/Qwen3-VL-8B-Instruct}}"
         --served-model-name qwen3-vl-8b
-        --enable-auto-tool-choice --tool-call-parser qwen3
+        --enable-auto-tool-choice --tool-call-parser hermes
         --host 0.0.0.0 --port 8000
         --max-model-len ${FORM13_MAX_MODEL_LEN:-32768}
         --gpu-memory-utilization ${FORM13_GPU_UTIL:-0.25}
