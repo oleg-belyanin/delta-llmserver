@@ -165,6 +165,7 @@ bash scripts/usage.sh --days 30
 |---|---|
 | Проверить все ноды со шлюза | `cd gateway && bash scripts/nodes-check.sh` |
 | Сквозная проверка пользовательского пути | `cd gateway && bash scripts/smoke-test.sh` |
+| Проверка Tool Calling через HTTPS API шлюза | `cd gateway && bash scripts/tool-calling-check.sh` |
 | Локальная проверка модели на ноде | `cd gpu-node && bash scripts/smoke-test.sh` |
 | Применить новый список нод | `cd gateway && bash scripts/apply-nodes.sh` |
 | Ежедневная копия баз, файлов чата и `.env` шлюза | `cd gateway && bash scripts/backup.sh` |

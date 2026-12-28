@@ -119,6 +119,15 @@ exit 0""")
         self.assertIn("\nFORM13_NODES=\n", example)
         self.assertIn("\nVLLM_API_KEY=\n", example)
 
+    def test_tool_calling_enabled_for_vllm_services(self):
+        compose = (ROOT / "gpu-node/docker-compose.yml").read_text()
+        qwen, form13 = compose.split("  vllm-form13:", 1)
+        for service in (qwen, form13):
+            self.assertIn("--enable-auto-tool-choice", service)
+            self.assertIn("--tool-call-parser qwen3", service)
+        gateway = (ROOT / "gateway/docker-compose.yml").read_text()
+        self.assertIn('DEFAULT_MODEL_PARAMS: \'{"function_calling": "legacy"}\'', gateway)
+
     def test_drain(self):
         self.stub("docker", """
 case "$*" in
